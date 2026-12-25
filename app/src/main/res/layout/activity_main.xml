@@ -36,7 +36,8 @@
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/app_name"
-                    android:src="@drawable/ic_pill" />
+                    android:src="@drawable/ic_pill"
+                    app:tint="@color/text_on_accent" />
             </FrameLayout>
 
             <LinearLayout
@@ -116,7 +117,7 @@
                 android:insetBottom="0dp"
                 android:text="+ Add Reminder"
                 android:textAllCaps="false"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/text_on_accent"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_primary"
@@ -177,7 +178,8 @@
                         android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:contentDescription="Active"
-                        android:src="@drawable/ic_active" />
+                        android:src="@drawable/ic_active"
+                        app:tint="@color/text_on_accent" />
                 </FrameLayout>
 
                 <TextView
@@ -225,7 +227,8 @@
                         android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:contentDescription="Total"
-                        android:src="@drawable/ic_total" />
+                        android:src="@drawable/ic_total"
+                        app:tint="@color/text_on_accent" />
                 </FrameLayout>
 
                 <TextView
@@ -272,7 +275,8 @@
                         android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:contentDescription="Next Time"
-                        android:src="@drawable/ic_next_clock" />
+                        android:src="@drawable/ic_next_clock"
+                        app:tint="@color/text_on_accent" />
                 </FrameLayout>
 
                 <TextView

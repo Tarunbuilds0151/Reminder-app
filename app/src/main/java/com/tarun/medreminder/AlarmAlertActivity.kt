@@ -22,6 +22,10 @@ class AlarmAlertActivity : AppCompatActivity() {
     private var currentItem: ReminderItem? = null
     private var pulseInnerAnimator: AnimatorSet? = null
     private var viewPulseOuter: View? = null
+    private var viewPulseInner: View? = null
+    private var tvTime: TextView? = null
+    private var tvTitle: TextView? = null
+    private var tvMessage: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,31 +34,18 @@ class AlarmAlertActivity : AppCompatActivity() {
 
         val rootAlert = findViewById<View>(R.id.rootAlert)
         viewPulseOuter = findViewById(R.id.viewPulseOuter)
-        val viewPulseInner = findViewById<View>(R.id.viewPulseInner)
-        val tvTime = findViewById<TextView>(R.id.tvAlertTime)
-        val tvTitle = findViewById<TextView>(R.id.tvAlertTitle)
-        val tvMessage = findViewById<TextView>(R.id.tvAlertMessage)
+        viewPulseInner = findViewById(R.id.viewPulseInner)
+        tvTime = findViewById(R.id.tvAlertTime)
+        tvTitle = findViewById(R.id.tvAlertTitle)
+        tvMessage = findViewById(R.id.tvAlertMessage)
         val btnDone = findViewById<MaterialButton>(R.id.btnDone)
         val btnSnooze = findViewById<MaterialButton>(R.id.btnSnooze)
 
-        val item = ReminderItem(
-            id = intent.getIntExtra(AlarmScheduler.EXTRA_ID, 0),
-            title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Medicine Time",
-            message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Please take your medicine now",
-            hour = intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, 0),
-            minute = intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, 0),
-            language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en",
-            enabled = true
-        )
-        currentItem = item
-
-        tvTime.text = item.formattedTime()
-        tvTitle.text = item.title
-        tvMessage.text = item.message
+        bindAlertIntent(intent)
 
         rootAlert.startAnimation(AnimationUtils.loadAnimation(this, R.anim.screen_enter))
         viewPulseOuter?.startAnimation(AnimationUtils.loadAnimation(this, R.anim.alarm_pulse))
-        startInnerPulse(viewPulseInner)
+        viewPulseInner?.let { startInnerPulse(it) }
 
         attachPressBounce(btnDone)
         attachPressBounce(btnSnooze)
@@ -82,6 +73,29 @@ class AlarmAlertActivity : AppCompatActivity() {
             startService(snoozeIntent)
             finish()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyLockScreenFlags()
+        bindAlertIntent(intent)
+    }
+
+    private fun bindAlertIntent(intent: Intent) {
+        val item = ReminderItem(
+            id = intent.getIntExtra(AlarmScheduler.EXTRA_ID, 0),
+            title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Medicine Time",
+            message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Please take your medicine now",
+            hour = intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, 0),
+            minute = intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, 0),
+            language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en",
+            enabled = true
+        )
+        currentItem = item
+        tvTime?.text = item.formattedTime()
+        tvTitle?.text = item.title
+        tvMessage?.text = item.message
     }
 
     private fun startInnerPulse(target: View) {
@@ -143,14 +157,18 @@ class AlarmAlertActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
+            )
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                     WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
                     WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
-                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
             )
         }
     }

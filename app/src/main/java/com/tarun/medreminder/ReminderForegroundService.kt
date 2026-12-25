@@ -88,7 +88,9 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
             val alertIntent = Intent(context, AlarmAlertActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                data = Uri.parse("medreminder://alert/${item.id}")
                 putExtra(AlarmScheduler.EXTRA_ID, item.id)
                 putExtra(AlarmScheduler.EXTRA_TITLE, item.title)
                 putExtra(AlarmScheduler.EXTRA_MESSAGE, item.message)
@@ -157,6 +159,7 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var fallbackRingtone: Ringtone? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var screenWakeLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: AudioFocusRequest? = null
     private val handler = Handler(Looper.getMainLooper())
     private var currentItem: ReminderItem? = null
@@ -180,10 +183,12 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                AlarmReceiver.releaseHandoffWakeLock()
                 stopAlertAndSelf()
                 return START_NOT_STICKY
             }
             ACTION_SNOOZE -> {
+                AlarmReceiver.releaseHandoffWakeLock()
                 currentItem?.let { AlarmScheduler.scheduleSnooze(this, it) }
                     ?: run {
                         extractItem(intent)?.let { AlarmScheduler.scheduleSnooze(this, it) }
@@ -204,9 +209,16 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
                 currentItem = item
                 stopFallbackTone()
                 acquireWakeLock()
+                wakeScreenIfOff()
+                AlarmReceiver.releaseHandoffWakeLock()
                 createNotificationChannel(this)
 
                 val notification = buildNotification(this, item)
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                try {
+                    nm.cancel(NOTIFICATION_ID)
+                } catch (_: Exception) {
+                }
                 val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
                 } else {
@@ -216,7 +228,6 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
                     ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
                 } catch (e: Exception) {
                     Log.e(TAG, "startForeground failed", e)
-                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     try {
                         nm.notify(NOTIFICATION_ID, notification)
                     } catch (_: SecurityException) {
@@ -249,7 +260,8 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
         val alertIntent = Intent(this, AlarmAlertActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_NO_USER_ACTION
             putExtra(AlarmScheduler.EXTRA_ID, item.id)
             putExtra(AlarmScheduler.EXTRA_TITLE, item.title)
             putExtra(AlarmScheduler.EXTRA_MESSAGE, item.message)
@@ -415,6 +427,36 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun wakeScreenIfOff() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (pm.isInteractive) return
+            if (screenWakeLock?.isHeld == true) return
+            screenWakeLock = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "medreminder:screen_wake"
+            ).apply {
+                setReferenceCounted(false)
+                acquire(30_000L)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to acquire screen wake lock", e)
+        }
+    }
+
+    private fun releaseScreenWakeLock() {
+        try {
+            if (screenWakeLock?.isHeld == true) {
+                screenWakeLock?.release()
+            }
+        } catch (_: Exception) {
+        }
+        screenWakeLock = null
+    }
+
     private fun releaseWakeLock() {
         try {
             if (wakeLock?.isHeld == true) {
@@ -434,7 +476,9 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
         tts = null
         ttsReady = false
         abandonAlarmAudioFocus()
+        releaseScreenWakeLock()
         releaseWakeLock()
+        AlarmReceiver.releaseHandoffWakeLock()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -448,7 +492,9 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
         tts = null
         ttsReady = false
         abandonAlarmAudioFocus()
+        releaseScreenWakeLock()
         releaseWakeLock()
+        AlarmReceiver.releaseHandoffWakeLock()
         super.onDestroy()
     }
 }

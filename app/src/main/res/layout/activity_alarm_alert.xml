@@ -39,7 +39,8 @@
                 android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_pill" />
+                android:src="@drawable/ic_pill"
+                app:tint="@color/text_on_accent" />
         </FrameLayout>
     </FrameLayout>
 

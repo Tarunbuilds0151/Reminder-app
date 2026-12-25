@@ -3,9 +3,9 @@
     <style name="Theme.MedReminder" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/accent_primary</item>
         <item name="colorPrimaryVariant">@color/accent_primary_pressed</item>
-        <item name="colorOnPrimary">@color/text_primary</item>
+        <item name="colorOnPrimary">@color/text_on_accent</item>
         <item name="colorSecondary">@color/accent_primary</item>
-        <item name="colorOnSecondary">@color/text_primary</item>
+        <item name="colorOnSecondary">@color/text_on_accent</item>
         <item name="colorSurface">@color/bg_surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorAccent">@color/accent_primary</item>
@@ -18,7 +18,7 @@
     <style name="Theme.MedReminder.Alert" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/accent_primary</item>
         <item name="colorPrimaryVariant">@color/accent_primary_pressed</item>
-        <item name="colorOnPrimary">@color/text_primary</item>
+        <item name="colorOnPrimary">@color/text_on_accent</item>
         <item name="colorSecondary">@color/status_done_green</item>
         <item name="colorOnSecondary">@color/status_done_text</item>
         <item name="android:colorBackground">@color/bg_primary</item>

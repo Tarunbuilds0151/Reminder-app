@@ -3,6 +3,7 @@ package com.tarun.medreminder
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,6 +11,7 @@ import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -107,6 +109,11 @@ class MainActivity : AppCompatActivity() {
             showScheduledToast(result, isTest = true)
             if (!result.exact) {
                 checkExactAlarmPermission()
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                if (!nm.canUseFullScreenIntent()) {
+                    checkFullScreenIntentPermission()
+                }
             }
         }
 
@@ -162,11 +169,94 @@ class MainActivity : AppCompatActivity() {
                         val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
                             data = Uri.parse("package:$packageName")
                         }
-                        startActivity(intent)
+                        try {
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                        }
                     }
-                    .setNegativeButton(if (currentLang == "hi") "बाद में" else "Later", null)
+                    .setNegativeButton(if (currentLang == "hi") "बाद में" else "Later") { _, _ ->
+                        checkFullScreenIntentPermission()
+                    }
                     .show()
+                return
             }
+        }
+        checkFullScreenIntentPermission()
+    }
+
+    private fun checkFullScreenIntentPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (!nm.canUseFullScreenIntent()) {
+                val msg = if (currentLang == "hi") {
+                    "स्क्रीन बंद होने पर अलार्म पॉप-अप दिखाने के लिए कृपया 'Full screen notifications' अनुमति चालू करें।"
+                } else {
+                    "Allow 'Full screen notifications' so the medicine alarm wakes the screen and pops up when locked or off."
+                }
+                AlertDialog.Builder(this, R.style.Theme_MedReminder_Dialog)
+                    .setTitle(if (currentLang == "hi") "लॉक स्क्रीन पॉप-अप" else "Screen-Off Alert Permission")
+                    .setMessage(msg)
+                    .setPositiveButton(if (currentLang == "hi") "सेटिंग खोलें" else "Open Settings") { _, _ ->
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                            )
+                        } catch (_: Exception) {
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                                    }
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+                    .setNegativeButton(if (currentLang == "hi") "बाद में" else "Later") { _, _ ->
+                        checkBatteryOptimization()
+                    }
+                    .show()
+                return
+            }
+        }
+        checkBatteryOptimization()
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun checkBatteryOptimization() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (pm.isIgnoringBatteryOptimizations(packageName)) return
+            val prefs = getSharedPreferences("med_reminder_prefs", Context.MODE_PRIVATE)
+            if (prefs.getBoolean("battery_opt_prompted", false)) return
+            prefs.edit().putBoolean("battery_opt_prompted", true).apply()
+
+            val msg = if (currentLang == "hi") {
+                "स्क्रीन बंद रहने पर अलार्म समय पर बजे, इसके लिए बैटरी ऑप्टिमाइज़ेशन 'Unrestricted / No restrictions' करें।"
+            } else {
+                "Allow unrestricted background battery so alarms still fire when the screen is off."
+            }
+            AlertDialog.Builder(this, R.style.Theme_MedReminder_Dialog)
+                .setTitle(if (currentLang == "hi") "बैटरी सेटिंग" else "Keep Alarms Active")
+                .setMessage(msg)
+                .setPositiveButton(if (currentLang == "hi") "अनुमति दें" else "Allow") { _, _ ->
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        )
+                    } catch (_: Exception) {
+                        try {
+                            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                .setNegativeButton(if (currentLang == "hi") "बाद में" else "Later", null)
+                .show()
         }
     }
 

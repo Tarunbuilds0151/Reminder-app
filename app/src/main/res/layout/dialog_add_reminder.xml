@@ -38,7 +38,7 @@
             android:layout_marginTop="12dp"
             android:headerBackground="@color/bg_surface"
             android:numbersBackgroundColor="@color/bg_surface"
-            android:numbersSelectorColor="@color/accent_primary"
+            android:numbersSelectorColor="#52525B"
             android:numbersTextColor="@color/text_primary"
             android:theme="@style/Theme.MedReminder.TimePicker"
             android:timePickerMode="clock" />
@@ -106,7 +106,7 @@
                 android:insetBottom="0dp"
                 android:text="Save"
                 android:textAllCaps="false"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/text_on_accent"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_primary"
