@@ -24,12 +24,16 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var tvHeader: TextView
     private lateinit var tvEmpty: TextView
     private lateinit var btnLangToggle: MaterialButton
+    private lateinit var btnTestNow: MaterialButton
     private lateinit var btnAddReminder: MaterialButton
     private lateinit var containerReminders: LinearLayout
 
@@ -48,6 +52,7 @@ class MainActivity : AppCompatActivity() {
         tvHeader = findViewById(R.id.tvHeader)
         tvEmpty = findViewById(R.id.tvEmpty)
         btnLangToggle = findViewById(R.id.btnLangToggle)
+        btnTestNow = findViewById(R.id.btnTestNow)
         btnAddReminder = findViewById(R.id.btnAddReminder)
         containerReminders = findViewById(R.id.containerReminders)
 
@@ -58,6 +63,14 @@ class MainActivity : AppCompatActivity() {
             ReminderStorage.setLanguage(this, currentLang)
             applyLanguageUi()
             renderReminders()
+        }
+
+        btnTestNow.setOnClickListener {
+            val result = AlarmScheduler.scheduleTest(this, currentLang, delaySeconds = 5)
+            showScheduledToast(result, isTest = true)
+            if (!result.exact) {
+                checkExactAlarmPermission()
+            }
         }
 
         btnAddReminder.setOnClickListener {
@@ -116,14 +129,34 @@ class MainActivity : AppCompatActivity() {
         if (currentLang == "hi") {
             tvHeader.text = "दवा रिमाइंडर"
             btnLangToggle.text = "हिंदी / English"
+            btnTestNow.text = "टेस्ट (5 सेकंड)"
             btnAddReminder.text = "+ दवा जोड़ें"
             tvEmpty.text = "अभी कोई रिमाइंडर नहीं है।\nनीचे '+ दवा जोड़ें' दबाएं।"
         } else {
             tvHeader.text = "Medicine Reminder"
             btnLangToggle.text = "English / हिंदी"
+            btnTestNow.text = "Test Now (5s)"
             btnAddReminder.text = "+ Add Reminder"
             tvEmpty.text = "No reminders yet.\nTap + Add Reminder below."
         }
+    }
+
+    private fun showScheduledToast(result: AlarmScheduler.ScheduleResult, isTest: Boolean = false) {
+        val pattern = if (isTest) "hh:mm:ss a" else "EEE, dd MMM yyyy 'at' hh:mm a"
+        val formatted = SimpleDateFormat(pattern, Locale.US).format(Date(result.triggerAtMillis))
+        val text = when {
+            isTest && currentLang == "hi" -> "टेस्ट अलार्म: $formatted (5 सेकंड में)"
+            isTest -> "Test alarm set for $formatted (in 5s)"
+            currentLang == "hi" -> {
+                if (result.exact) "अलार्म सेट: $formatted"
+                else "अलार्म सेट (अनुमानित): $formatted"
+            }
+            else -> {
+                if (result.exact) "Alarm set: $formatted"
+                else "Alarm set (approx — allow exact alarms): $formatted"
+            }
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
     private fun renderReminders() {
@@ -151,7 +184,8 @@ class MainActivity : AppCompatActivity() {
                 val updated = item.copy(enabled = isChecked)
                 ReminderStorage.upsert(this, updated)
                 if (isChecked) {
-                    AlarmScheduler.schedule(this, updated)
+                    val result = AlarmScheduler.schedule(this, updated)
+                    showScheduledToast(result)
                 } else {
                     AlarmScheduler.cancel(this, updated.id)
                 }
@@ -256,10 +290,12 @@ class MainActivity : AppCompatActivity() {
                     enabled = true
                 )
                 ReminderStorage.upsert(this, item)
-                AlarmScheduler.schedule(this, item)
+                val result = AlarmScheduler.schedule(this, item)
                 renderReminders()
-                val savedText = if (currentLang == "hi") "रिमाइंडर सेव हो गया" else "Reminder saved"
-                Toast.makeText(this, savedText, Toast.LENGTH_SHORT).show()
+                showScheduledToast(result)
+                if (!result.exact) {
+                    checkExactAlarmPermission()
+                }
             }
             .setNegativeButton(if (currentLang == "hi") "रद्द करें" else "Cancel", null)
             .show()
