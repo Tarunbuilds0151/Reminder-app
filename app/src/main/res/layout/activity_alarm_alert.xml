@@ -35,11 +35,11 @@
             android:background="@drawable/bg_orange_circle">
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_alarm"
+                android:src="@drawable/ic_brand_logo"
                 app:tint="@color/text_on_accent" />
         </FrameLayout>
     </FrameLayout>
