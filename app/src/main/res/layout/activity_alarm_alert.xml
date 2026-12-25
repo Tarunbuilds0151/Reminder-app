@@ -9,7 +9,7 @@
     android:orientation="vertical"
     android:padding="24dp">
 
-    <!-- Pulsing Orange Glow Halo around Medicine Icon -->
+    <!-- Pulsing Glow Halo around Task Alarm Icon -->
     <FrameLayout
         android:layout_width="196dp"
         android:layout_height="196dp">
@@ -39,7 +39,7 @@
                 android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_pill"
+                android:src="@drawable/ic_alarm"
                 app:tint="@color/text_on_accent" />
         </FrameLayout>
     </FrameLayout>
@@ -53,7 +53,7 @@
         android:paddingTop="6dp"
         android:paddingEnd="16dp"
         android:paddingBottom="6dp"
-        android:text="MEDICINE ALARM"
+        android:text="TASK REMINDER"
         android:textColor="@color/text_accent"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -74,7 +74,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:gravity="center"
-        android:text="Medicine Time"
+        android:text="Task Reminder"
         android:textColor="@color/text_primary"
         android:textSize="28sp"
         android:textStyle="bold" />
@@ -87,7 +87,7 @@
         android:layout_marginBottom="40dp"
         android:gravity="center"
         android:lineSpacingExtra="4dp"
-        android:text="Please take your medicine now"
+        android:text="You have a scheduled task."
         android:textColor="@color/text_secondary"
         android:textSize="21sp" />
 

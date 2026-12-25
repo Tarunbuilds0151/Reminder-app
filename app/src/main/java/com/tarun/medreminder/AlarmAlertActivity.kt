@@ -83,13 +83,19 @@ class AlarmAlertActivity : AppCompatActivity() {
     }
 
     private fun bindAlertIntent(intent: Intent) {
+        val language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en"
+        val defaultMsg = if (language == "hi") {
+            "आपका निर्धारित कार्य पूरा करने का समय है।"
+        } else {
+            "You have a scheduled task."
+        }
         val item = ReminderItem(
             id = intent.getIntExtra(AlarmScheduler.EXTRA_ID, 0),
-            title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Medicine Time",
-            message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Please take your medicine now",
+            title = ReminderStorage.normalizeTitle(intent.getStringExtra(AlarmScheduler.EXTRA_TITLE), language),
+            message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE)?.takeIf { it.isNotBlank() } ?: defaultMsg,
             hour = intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, 0),
             minute = intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, 0),
-            language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en",
+            language = language,
             enabled = true
         )
         currentItem = item

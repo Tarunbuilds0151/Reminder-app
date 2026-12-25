@@ -76,11 +76,11 @@ object AlarmScheduler {
         val cal = Calendar.getInstance().apply { timeInMillis = triggerAt }
         val item = ReminderItem(
             id = -1,
-            title = if (language == "hi") "टेस्ट दवा अलार्म" else "Test Medicine Alarm",
+            title = ReminderStorage.defaultTaskTitle(language),
             message = if (language == "hi") {
-                "यह एक टेस्ट रिमाइंडर है। कृपया अपनी दवा समय पर लें।"
+                "यह एक टेस्ट टास्क रिमाइंडर है।"
             } else {
-                "This is a test reminder. Please take your medicine on time."
+                "This is a test task reminder."
             },
             hour = cal.get(Calendar.HOUR_OF_DAY),
             minute = cal.get(Calendar.MINUTE),
@@ -160,7 +160,7 @@ object AlarmScheduler {
             data = Uri.parse("medreminder://alarm/$requestCode")
             addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             putExtra(EXTRA_ID, item.id)
-            putExtra(EXTRA_TITLE, item.title)
+            putExtra(EXTRA_TITLE, ReminderStorage.normalizeTitle(item.title, item.language))
             putExtra(EXTRA_MESSAGE, item.message)
             putExtra(EXTRA_HOUR, item.hour)
             putExtra(EXTRA_MINUTE, item.minute)

@@ -47,11 +47,15 @@ class AlarmReceiver : BroadcastReceiver() {
         acquireHandoffWakeLock(context)
 
         val id = intent.getIntExtra(AlarmScheduler.EXTRA_ID, 0)
-        val title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Medicine Reminder"
-        val message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Time to take your medicine"
+        val language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en"
+        val title = ReminderStorage.normalizeTitle(
+            intent.getStringExtra(AlarmScheduler.EXTRA_TITLE),
+            language
+        )
+        val message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE)?.takeIf { it.isNotBlank() }
+            ?: if (language == "hi") "आपका निर्धारित कार्य पूरा करने का समय है।" else "You have a scheduled task."
         val hour = intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, 0)
         val minute = intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, 0)
-        val language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en"
         val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
         val isTest = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_TEST, false)
 

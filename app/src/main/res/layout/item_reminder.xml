@@ -47,7 +47,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Medicine Time"
+                android:text="Task Reminder"
                 android:textColor="@color/text_accent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:lineSpacingExtra="2dp"
-                android:text="Please take your medicine."
+                android:text="You have a scheduled task."
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp" />
         </LinearLayout>

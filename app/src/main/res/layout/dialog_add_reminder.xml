@@ -16,7 +16,7 @@
             android:id="@+id/tvDialogTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Add Medicine Reminder"
+            android:text="Add Task Reminder"
             android:textColor="@color/text_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -26,7 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Pick a time and medicine message"
+            android:text="Pick a time and enter your task message"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
@@ -49,7 +49,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_input_dark"
-            android:hint="Message (e.g. Take BP tablet)"
+            android:hint="Message (e.g. Call client, Submit report)"
             android:importantForAutofill="no"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="3"

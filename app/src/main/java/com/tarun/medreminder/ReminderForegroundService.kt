@@ -31,7 +31,8 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
     companion object {
         private const val TAG = "ReminderFGService"
         private const val LEGACY_CHANNEL_ID = "med_reminder_alarm_channel"
-        const val CHANNEL_ID = "med_reminder_alarm_channel_v2"
+        private const val LEGACY_CHANNEL_ID_V2 = "med_reminder_alarm_channel_v2"
+        const val CHANNEL_ID = "task_reminder_alarm_channel_v3"
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "com.tarun.medreminder.ACTION_START"
         const val ACTION_STOP = "com.tarun.medreminder.ACTION_STOP"
@@ -63,14 +64,15 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
                 val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 try {
                     manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+                    manager.deleteNotificationChannel(LEGACY_CHANNEL_ID_V2)
                 } catch (_: Exception) {
                 }
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Medicine Alarms",
+                    "Task Reminders",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "High priority medicine reminder alerts"
+                    description = "High priority task reminder alerts"
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                     enableVibration(true)
                     vibrationPattern = VIBRATION_PATTERN
@@ -131,10 +133,11 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
                 AlarmScheduler.pendingIntentFlags()
             )
 
-            val contentText = item.message.ifBlank { item.title }
+            val displayTitle = ReminderStorage.normalizeTitle(item.title, item.language)
+            val contentText = item.message.ifBlank { displayTitle }
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_alarm)
-                .setContentTitle(item.title)
+                .setContentTitle(displayTitle)
                 .setContentText(contentText)
                 .setContentIntent(fullScreenPi)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -199,8 +202,8 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
             else -> {
                 val item = extractItem(intent) ?: ReminderItem(
                     id = 0,
-                    title = "Medicine Reminder",
-                    message = "Please take your medicine now",
+                    title = "Task Reminder",
+                    message = "You have a scheduled task.",
                     hour = 8,
                     minute = 0,
                     language = "en",
@@ -244,14 +247,17 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
 
     private fun extractItem(intent: Intent?): ReminderItem? {
         intent ?: return null
-        val title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: return null
+        val language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en"
+        val rawTitle = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE)
+        val rawMessage = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE)
+        if (rawTitle == null && rawMessage == null) return null
         return ReminderItem(
             id = intent.getIntExtra(AlarmScheduler.EXTRA_ID, 0),
-            title = title,
-            message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "",
+            title = ReminderStorage.normalizeTitle(rawTitle, language),
+            message = rawMessage.orEmpty(),
             hour = intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, 0),
             minute = intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, 0),
-            language = intent.getStringExtra(AlarmScheduler.EXTRA_LANGUAGE) ?: "en",
+            language = language,
             enabled = true
         )
     }
@@ -340,10 +346,11 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
         if (!ttsReady) return
         val item = currentItem ?: return
         configureLocale(engine, item.language)
+        val spokenTitle = ReminderStorage.normalizeTitle(item.title, item.language)
         val spokenText = if (item.message.isNotBlank()) {
-            "${item.title}. ${item.message}"
+            "$spokenTitle. ${item.message}"
         } else {
-            item.title
+            spokenTitle
         }
         val params = Bundle().apply {
             putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM)
@@ -353,7 +360,7 @@ class ReminderForegroundService : Service(), TextToSpeech.OnInitListener {
             spokenText,
             TextToSpeech.QUEUE_FLUSH,
             params,
-            "med_alarm_${System.currentTimeMillis()}"
+            "task_alarm_${System.currentTimeMillis()}"
         )
         if (result == TextToSpeech.ERROR) {
             Log.e(TAG, "TTS speak returned ERROR; playing fallback alarm tone")

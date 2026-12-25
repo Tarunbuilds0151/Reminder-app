@@ -160,7 +160,7 @@ class MainActivity : AppCompatActivity() {
                 val msg = if (currentLang == "hi") {
                     "कृपया सटीक समय पर अलार्म बजने के लिए अनुमति दें।"
                 } else {
-                    "Please allow exact alarms so medicine reminders ring on time."
+                    "Please allow exact alarms so task reminders ring on time."
                 }
                 AlertDialog.Builder(this, R.style.Theme_MedReminder_Dialog)
                     .setTitle(if (currentLang == "hi") "अलार्म अनुमति" else "Alarm Permission")
@@ -191,7 +191,7 @@ class MainActivity : AppCompatActivity() {
                 val msg = if (currentLang == "hi") {
                     "स्क्रीन बंद होने पर अलार्म पॉप-अप दिखाने के लिए कृपया 'Full screen notifications' अनुमति चालू करें।"
                 } else {
-                    "Allow 'Full screen notifications' so the medicine alarm wakes the screen and pops up when locked or off."
+                    "Allow 'Full screen notifications' so the task alarm wakes the screen and pops up when locked or off."
                 }
                 AlertDialog.Builder(this, R.style.Theme_MedReminder_Dialog)
                     .setTitle(if (currentLang == "hi") "लॉक स्क्रीन पॉप-अप" else "Screen-Off Alert Permission")
@@ -262,22 +262,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyLanguageUi() {
         if (currentLang == "hi") {
-            tvSubtitle.text = "रोज़ाना देखभाल"
-            tvTopTag.text = "माता-पिता की दवाई ऐप"
-            tvHeader.text = "दवाई\nरिमाइंडर"
+            tvSubtitle.text = "दैनिक कार्य"
+            tvTopTag.text = "टास्क रिमाइंडर ऐप"
+            tvHeader.text = "टास्क\nरिमाइंडर"
             btnLangToggle.text = "हिंदी / EN"
             btnTestNow.text = "टेस्ट (5s)"
-            btnAddReminder.text = "+ दवा जोड़ें"
+            btnAddReminder.text = "+ टास्क जोड़ें"
             tvStatActiveLabel.text = "चालू"
             tvStatTotalLabel.text = "कुल"
             tvStatNextLabel.text = "अगला"
-            tvSectionReminders.text = "आपकी दवाइयाँ"
+            tvSectionReminders.text = "आपके टास्क"
             tvSectionHint.text = "रोज़ाना"
-            tvEmpty.text = "अभी कोई रिमाइंडर नहीं है।\nऊपर '+ दवा जोड़ें' दबाएं।"
+            tvEmpty.text = "अभी कोई रिमाइंडर नहीं है।\nऊपर '+ टास्क जोड़ें' दबाएं।"
         } else {
-            tvSubtitle.text = "Daily Care"
-            tvTopTag.text = "Parents Medicine App"
-            tvHeader.text = "Medicine\nReminder"
+            tvSubtitle.text = "Daily Tasks"
+            tvTopTag.text = "Task Reminder App"
+            tvHeader.text = "Task\nReminder"
             btnLangToggle.text = "EN / हिंदी"
             btnTestNow.text = "Test (5s)"
             btnAddReminder.text = "+ Add Reminder"
@@ -422,34 +422,34 @@ class MainActivity : AppCompatActivity() {
         timePicker.setIs24HourView(false)
 
         if (currentLang == "hi") {
-            tvDialogTitle.text = "नया रिमाइंडर जोड़ें"
-            tvDialogSubtitle.text = "समय चुनें और दवा का नाम लिखें"
-            etMessage.hint = "दवा का संदेश (जैसे: बीपी की गोली लें)"
+            tvDialogTitle.text = "नया टास्क रिमाइंडर जोड़ें"
+            tvDialogSubtitle.text = "समय चुनें और अपना टास्क संदेश लिखें"
+            etMessage.hint = "टास्क संदेश (जैसे: रिपोर्ट भेजें, कॉल करें)"
             btnCancel.text = "रद्द करें"
             btnSave.text = "सेव करें"
         } else {
-            tvDialogTitle.text = "Add Medicine Reminder"
-            tvDialogSubtitle.text = "Pick a time and medicine message"
-            etMessage.hint = "Message (e.g. Take BP tablet)"
+            tvDialogTitle.text = "Add Task Reminder"
+            tvDialogSubtitle.text = "Pick a time and enter your task message"
+            etMessage.hint = "Message (e.g. Call client, Submit report)"
             btnCancel.text = "Cancel"
             btnSave.text = "Save"
         }
 
         val presets = if (currentLang == "hi") {
             listOf(
-                "सुबह की दवा" to "कृपया सुबह की दवा लें।",
-                "दोपहर की दवा" to "कृपया खाने के बाद दवा लें।",
-                "रात की दवा" to "कृपया रात की दवा लें।",
-                "बीपी की गोली" to "कृपया ब्लड प्रेशर की गोली लें।",
-                "शुगर की गोली" to "कृपया शुगर की गोली लें।"
+                "सुबह का काम" to "कृपया अपना सुबह का कार्य पूरा करें।",
+                "दोपहर का काम" to "कृपया अपना दोपहर का कार्य पूरा करें।",
+                "रात का काम" to "कृपया अपना रात का कार्य पूरा करें।",
+                "मीटिंग" to "आपकी एक महत्वपूर्ण मीटिंग है।",
+                "कॉल" to "जरूरी कॉल करने का समय हो गया है।"
             )
         } else {
             listOf(
-                "Morning" to "Please take your morning medicine.",
-                "Afternoon" to "Please take your afternoon medicine after food.",
-                "Night" to "Please take your night medicine.",
-                "BP Tablet" to "Please take your blood pressure tablet.",
-                "Sugar Tablet" to "Please take your sugar tablet."
+                "Morning" to "Please complete your morning task.",
+                "Afternoon" to "Please complete your afternoon task.",
+                "Evening" to "Please complete your evening task.",
+                "Meeting" to "You have a meeting coming up.",
+                "Call" to "Remember to make your important call."
             )
         }
 
@@ -499,9 +499,9 @@ class MainActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 timePicker.currentMinute
             }
-            val defaultTitle = if (currentLang == "hi") "दवा का समय" else "Medicine Time"
+            val defaultTitle = ReminderStorage.defaultTaskTitle(currentLang)
             val msg = etMessage.text.toString().trim().ifEmpty {
-                if (currentLang == "hi") "कृपया अपनी दवा लें।" else "Please take your medicine."
+                if (currentLang == "hi") "आपका निर्धारित कार्य पूरा करने का समय है।" else "You have a scheduled task."
             }
             val item = ReminderItem(
                 id = ReminderStorage.nextId(this),

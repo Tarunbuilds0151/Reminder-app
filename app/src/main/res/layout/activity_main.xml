@@ -19,7 +19,7 @@
         android:paddingEnd="18dp"
         android:paddingBottom="18dp">
 
-        <!-- Top Bar: Orange Pill Icon + Greeting Label + EN / हिंदी Pill Toggle -->
+        <!-- Top Bar: Icon + App Label + EN / हिंदी Pill Toggle -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -36,7 +36,7 @@
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/app_name"
-                    android:src="@drawable/ic_pill"
+                    android:src="@drawable/ic_alarm"
                     app:tint="@color/text_on_accent" />
             </FrameLayout>
 
@@ -51,7 +51,7 @@
                     android:id="@+id/tvSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Daily Care"
+                    android:text="Daily Tasks"
                     android:textColor="@color/text_accent"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -60,7 +60,7 @@
                     android:id="@+id/tvTopTag"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Parents Medicine App"
+                    android:text="Task Reminder App"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:lineSpacingExtra="2dp"
-            android:text="Medicine\nReminder"
+            android:text="Task\nReminder"
             android:textColor="@color/text_primary"
             android:textSize="28sp"
             android:textStyle="bold" />
