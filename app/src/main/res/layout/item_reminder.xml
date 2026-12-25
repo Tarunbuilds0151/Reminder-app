@@ -4,16 +4,28 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="3dp"
-    app:cardBackgroundColor="#FFFFFF">
+    app:cardBackgroundColor="@color/bg_surface"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/border_subtle"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="16dp">
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="16dp">
+
+        <View
+            android:id="@+id/viewIndicator"
+            android:layout_width="4dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="14dp"
+            android:background="@drawable/bg_indicator_pill" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -26,8 +38,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="08:00 AM"
-                android:textColor="#1B5E20"
-                android:textSize="28sp"
+                android:textColor="@color/text_primary"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -35,9 +47,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Morning Medicine"
-                android:textColor="#212121"
-                android:textSize="22sp"
+                android:text="Medicine Time"
+                android:textColor="@color/text_accent"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -45,33 +57,36 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Take blood pressure tablet"
-                android:textColor="#424242"
-                android:textSize="18sp" />
+                android:lineSpacingExtra="2dp"
+                android:text="Please take your medicine."
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal">
+            android:layout_marginStart="8dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/switchEnabled"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:minWidth="60dp" />
+                android:minWidth="60dp"
+                app:thumbTint="@color/switch_thumb_color"
+                app:trackTint="@color/switch_track_color" />
 
-            <com.google.android.material.button.MaterialButton
+            <ImageButton
                 android:id="@+id/btnDelete"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:text="Delete"
-                android:textColor="#C62828"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textAllCaps="false" />
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Delete"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_delete" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

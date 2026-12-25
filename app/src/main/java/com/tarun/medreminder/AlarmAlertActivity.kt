@@ -1,9 +1,18 @@
 package com.tarun.medreminder
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.AnimationUtils
+import android.view.animation.OvershootInterpolator
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
@@ -11,12 +20,17 @@ import com.google.android.material.button.MaterialButton
 class AlarmAlertActivity : AppCompatActivity() {
 
     private var currentItem: ReminderItem? = null
+    private var pulseInnerAnimator: AnimatorSet? = null
+    private var viewPulseOuter: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyLockScreenFlags()
         setContentView(R.layout.activity_alarm_alert)
 
+        val rootAlert = findViewById<View>(R.id.rootAlert)
+        viewPulseOuter = findViewById(R.id.viewPulseOuter)
+        val viewPulseInner = findViewById<View>(R.id.viewPulseInner)
         val tvTime = findViewById<TextView>(R.id.tvAlertTime)
         val tvTitle = findViewById<TextView>(R.id.tvAlertTitle)
         val tvMessage = findViewById<TextView>(R.id.tvAlertMessage)
@@ -37,6 +51,13 @@ class AlarmAlertActivity : AppCompatActivity() {
         tvTime.text = item.formattedTime()
         tvTitle.text = item.title
         tvMessage.text = item.message
+
+        rootAlert.startAnimation(AnimationUtils.loadAnimation(this, R.anim.screen_enter))
+        viewPulseOuter?.startAnimation(AnimationUtils.loadAnimation(this, R.anim.alarm_pulse))
+        startInnerPulse(viewPulseInner)
+
+        attachPressBounce(btnDone)
+        attachPressBounce(btnSnooze)
 
         btnDone.setOnClickListener {
             val stopIntent = Intent(this, ReminderForegroundService::class.java).apply {
@@ -61,6 +82,61 @@ class AlarmAlertActivity : AppCompatActivity() {
             startService(snoozeIntent)
             finish()
         }
+    }
+
+    private fun startInnerPulse(target: View) {
+        val sx = ObjectAnimator.ofFloat(target, View.SCALE_X, 0.94f, 1.08f).apply {
+            duration = 950L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+        }
+        val sy = ObjectAnimator.ofFloat(target, View.SCALE_Y, 0.94f, 1.08f).apply {
+            duration = 950L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+        }
+        val alpha = ObjectAnimator.ofFloat(target, View.ALPHA, 0.6f, 1.0f).apply {
+            duration = 950L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+        }
+        pulseInnerAnimator = AnimatorSet().apply {
+            interpolator = AccelerateDecelerateInterpolator()
+            startDelay = 220L
+            playTogether(sx, sy, alpha)
+            start()
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachPressBounce(view: View) {
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate()
+                        .scaleX(0.96f)
+                        .scaleY(0.96f)
+                        .setDuration(60L)
+                        .start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(120L)
+                        .setInterpolator(OvershootInterpolator(1.6f))
+                        .start()
+                }
+            }
+            false
+        }
+    }
+
+    override fun onDestroy() {
+        viewPulseOuter?.clearAnimation()
+        pulseInnerAnimator?.cancel()
+        pulseInnerAnimator = null
+        super.onDestroy()
     }
 
     private fun applyLockScreenFlags() {

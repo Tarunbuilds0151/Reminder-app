@@ -1,17 +1,24 @@
 package com.tarun.medreminder
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.animation.AnimationUtils
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.TimePicker
@@ -21,17 +28,31 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var rootMain: LinearLayout
+    private lateinit var tvSubtitle: TextView
+    private lateinit var tvTopTag: TextView
     private lateinit var tvHeader: TextView
+    private lateinit var tvSectionReminders: TextView
+    private lateinit var tvSectionHint: TextView
     private lateinit var tvEmpty: TextView
+    private lateinit var tvStatActive: TextView
+    private lateinit var tvStatActiveLabel: TextView
+    private lateinit var tvStatTotal: TextView
+    private lateinit var tvStatTotalLabel: TextView
+    private lateinit var tvStatNext: TextView
+    private lateinit var tvStatNextLabel: TextView
+    private lateinit var tvCreditLink: TextView
     private lateinit var btnLangToggle: MaterialButton
     private lateinit var btnTestNow: MaterialButton
     private lateinit var btnAddReminder: MaterialButton
@@ -49,14 +70,30 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        rootMain = findViewById(R.id.rootMain)
+        tvSubtitle = findViewById(R.id.tvSubtitle)
+        tvTopTag = findViewById(R.id.tvTopTag)
         tvHeader = findViewById(R.id.tvHeader)
+        tvSectionReminders = findViewById(R.id.tvSectionReminders)
+        tvSectionHint = findViewById(R.id.tvSectionHint)
         tvEmpty = findViewById(R.id.tvEmpty)
+        tvStatActive = findViewById(R.id.tvStatActive)
+        tvStatActiveLabel = findViewById(R.id.tvStatActiveLabel)
+        tvStatTotal = findViewById(R.id.tvStatTotal)
+        tvStatTotalLabel = findViewById(R.id.tvStatTotalLabel)
+        tvStatNext = findViewById(R.id.tvStatNext)
+        tvStatNextLabel = findViewById(R.id.tvStatNextLabel)
+        tvCreditLink = findViewById(R.id.tvCreditLink)
         btnLangToggle = findViewById(R.id.btnLangToggle)
         btnTestNow = findViewById(R.id.btnTestNow)
         btnAddReminder = findViewById(R.id.btnAddReminder)
         containerReminders = findViewById(R.id.containerReminders)
 
         currentLang = ReminderStorage.getLanguage(this)
+
+        attachPressBounce(btnLangToggle)
+        attachPressBounce(btnAddReminder)
+        attachPressBounce(btnTestNow)
 
         btnLangToggle.setOnClickListener {
             currentLang = if (currentLang == "en") "hi" else "en"
@@ -77,8 +114,16 @@ class MainActivity : AppCompatActivity() {
             showAddReminderDialog()
         }
 
+        tvCreditLink.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Tarunbuilds0151")))
+            } catch (_: Exception) {
+            }
+        }
+
         applyLanguageUi()
         renderReminders()
+        rootMain.startAnimation(AnimationUtils.loadAnimation(this, R.anim.screen_enter))
         requestRequiredPermissions()
     }
 
@@ -110,7 +155,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     "Please allow exact alarms so medicine reminders ring on time."
                 }
-                AlertDialog.Builder(this)
+                AlertDialog.Builder(this, R.style.Theme_MedReminder_Dialog)
                     .setTitle(if (currentLang == "hi") "अलार्म अनुमति" else "Alarm Permission")
                     .setMessage(msg)
                     .setPositiveButton(if (currentLang == "hi") "सेटिंग खोलें" else "Open Settings") { _, _ ->
@@ -127,18 +172,48 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyLanguageUi() {
         if (currentLang == "hi") {
-            tvHeader.text = "दवा रिमाइंडर"
-            btnLangToggle.text = "हिंदी / English"
-            btnTestNow.text = "टेस्ट (5 सेकंड)"
+            tvSubtitle.text = "रोज़ाना देखभाल"
+            tvTopTag.text = "माता-पिता की दवाई ऐप"
+            tvHeader.text = "दवाई\nरिमाइंडर"
+            btnLangToggle.text = "हिंदी / EN"
+            btnTestNow.text = "टेस्ट (5s)"
             btnAddReminder.text = "+ दवा जोड़ें"
-            tvEmpty.text = "अभी कोई रिमाइंडर नहीं है।\nनीचे '+ दवा जोड़ें' दबाएं।"
+            tvStatActiveLabel.text = "चालू"
+            tvStatTotalLabel.text = "कुल"
+            tvStatNextLabel.text = "अगला"
+            tvSectionReminders.text = "आपकी दवाइयाँ"
+            tvSectionHint.text = "रोज़ाना"
+            tvEmpty.text = "अभी कोई रिमाइंडर नहीं है।\nऊपर '+ दवा जोड़ें' दबाएं।"
         } else {
-            tvHeader.text = "Medicine Reminder"
-            btnLangToggle.text = "English / हिंदी"
-            btnTestNow.text = "Test Now (5s)"
+            tvSubtitle.text = "Daily Care"
+            tvTopTag.text = "Parents Medicine App"
+            tvHeader.text = "Medicine\nReminder"
+            btnLangToggle.text = "EN / हिंदी"
+            btnTestNow.text = "Test (5s)"
             btnAddReminder.text = "+ Add Reminder"
-            tvEmpty.text = "No reminders yet.\nTap + Add Reminder below."
+            tvStatActiveLabel.text = "Active"
+            tvStatTotalLabel.text = "Total"
+            tvStatNextLabel.text = "Next Time"
+            tvSectionReminders.text = "Active Reminders"
+            tvSectionHint.text = "Daily"
+            tvEmpty.text = "No reminders yet.\nTap + Add Reminder above."
         }
+    }
+
+    private fun updateStats(items: List<ReminderItem>) {
+        val activeItems = items.filter { it.enabled }
+        tvStatActive.text = activeItems.size.toString()
+        tvStatTotal.text = items.size.toString()
+
+        if (activeItems.isEmpty()) {
+            tvStatNext.text = "--"
+            return
+        }
+        val cal = Calendar.getInstance()
+        val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val nextItem = activeItems.firstOrNull { (it.hour * 60 + it.minute) > nowMinutes }
+            ?: activeItems.first()
+        tvStatNext.text = nextItem.formattedTime()
     }
 
     private fun showScheduledToast(result: AlarmScheduler.ScheduleResult, isTest: Boolean = false) {
@@ -162,27 +237,35 @@ class MainActivity : AppCompatActivity() {
     private fun renderReminders() {
         containerReminders.removeAllViews()
         val items = ReminderStorage.getAll(this)
+        updateStats(items)
         tvEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
 
         val inflater = LayoutInflater.from(this)
-        for (item in items) {
+        val density = resources.displayMetrics.density
+        val slideOffset = 18f * density
+
+        items.forEachIndexed { index, item ->
             val card = inflater.inflate(R.layout.item_reminder, containerReminders, false)
+            val viewIndicator = card.findViewById<View>(R.id.viewIndicator)
             val tvTime = card.findViewById<TextView>(R.id.tvTime)
             val tvTitle = card.findViewById<TextView>(R.id.tvTitle)
             val tvMessage = card.findViewById<TextView>(R.id.tvMessage)
             val switchEnabled = card.findViewById<SwitchCompat>(R.id.switchEnabled)
-            val btnDelete = card.findViewById<MaterialButton>(R.id.btnDelete)
+            val btnDelete = card.findViewById<ImageButton>(R.id.btnDelete)
 
             tvTime.text = item.formattedTime()
             tvTitle.text = item.title
             tvMessage.text = item.message
-            btnDelete.text = if (currentLang == "hi") "हटाएं" else "Delete"
+            btnDelete.contentDescription = if (currentLang == "hi") "हटाएं" else "Delete"
+            applyCardStateColors(item.enabled, viewIndicator, tvTime, tvTitle)
 
             switchEnabled.setOnCheckedChangeListener(null)
             switchEnabled.isChecked = item.enabled
             switchEnabled.setOnCheckedChangeListener { _, isChecked ->
                 val updated = item.copy(enabled = isChecked)
                 ReminderStorage.upsert(this, updated)
+                applyCardStateColors(isChecked, viewIndicator, tvTime, tvTitle)
+                updateStats(ReminderStorage.getAll(this))
                 if (isChecked) {
                     val result = AlarmScheduler.schedule(this, updated)
                     showScheduledToast(result)
@@ -191,6 +274,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            attachPressBounce(btnDelete)
             btnDelete.setOnClickListener {
                 AlarmScheduler.cancel(this, item.id)
                 ReminderStorage.delete(this, item.id)
@@ -198,37 +282,69 @@ class MainActivity : AppCompatActivity() {
             }
 
             containerReminders.addView(card)
+
+            // Staggered soft pop-in animation (API 21+)
+            card.alpha = 0f
+            card.translationY = slideOffset
+            card.scaleX = 0.96f
+            card.scaleY = 0.96f
+            card.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay((index * 55L).coerceAtMost(330L))
+                .setDuration(260L)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
         }
     }
 
+    private fun applyCardStateColors(
+        enabled: Boolean,
+        indicator: View,
+        tvTime: TextView,
+        tvTitle: TextView
+    ) {
+        val indicatorColor = ContextCompat.getColor(
+            this,
+            if (enabled) R.color.accent_primary else R.color.switch_off_track
+        )
+        ViewCompat.setBackgroundTintList(indicator, ColorStateList.valueOf(indicatorColor))
+        tvTime.setTextColor(
+            ContextCompat.getColor(this, if (enabled) R.color.text_primary else R.color.text_secondary)
+        )
+        tvTitle.setTextColor(
+            ContextCompat.getColor(this, if (enabled) R.color.text_accent else R.color.text_secondary)
+        )
+    }
+
     private fun showAddReminderDialog() {
-        val density = resources.displayMetrics.density
-        val pad = (16 * density).toInt()
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_reminder, null)
+        val tvDialogTitle = dialogView.findViewById<TextView>(R.id.tvDialogTitle)
+        val tvDialogSubtitle = dialogView.findViewById<TextView>(R.id.tvDialogSubtitle)
+        val timePicker = dialogView.findViewById<TimePicker>(R.id.timePicker)
+        val etMessage = dialogView.findViewById<EditText>(R.id.etMessage)
+        val chipGroup = dialogView.findViewById<ChipGroup>(R.id.chipGroupPresets)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnDialogCancel)
+        val btnSave = dialogView.findViewById<MaterialButton>(R.id.btnDialogSave)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+        timePicker.setIs24HourView(false)
+
+        if (currentLang == "hi") {
+            tvDialogTitle.text = "नया रिमाइंडर जोड़ें"
+            tvDialogSubtitle.text = "समय चुनें और दवा का नाम लिखें"
+            etMessage.hint = "दवा का संदेश (जैसे: बीपी की गोली लें)"
+            btnCancel.text = "रद्द करें"
+            btnSave.text = "सेव करें"
+        } else {
+            tvDialogTitle.text = "Add Medicine Reminder"
+            tvDialogSubtitle.text = "Pick a time and medicine message"
+            etMessage.hint = "Message (e.g. Take BP tablet)"
+            btnCancel.text = "Cancel"
+            btnSave.text = "Save"
         }
 
-        val timePicker = TimePicker(this).apply {
-            setIs24HourView(false)
-        }
-        root.addView(timePicker)
-
-        val etMessage = EditText(this).apply {
-            hint = if (currentLang == "hi") {
-                "दवा का संदेश लिखें (जैसे: बीपी की गोली लें)"
-            } else {
-                "Message (e.g. Take BP tablet)"
-            }
-            textSize = 18f
-            setPadding(0, (12 * density).toInt(), 0, (12 * density).toInt())
-        }
-        root.addView(etMessage)
-
-        val chipGroup = ChipGroup(this).apply {
-            isSingleLine = false
-        }
         val presets = if (currentLang == "hi") {
             listOf(
                 "सुबह की दवा" to "कृपया सुबह की दवा लें।",
@@ -247,57 +363,99 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        val density = resources.displayMetrics.density
+        val chipBg = ContextCompat.getColorStateList(this, R.color.chip_bg_color)
+        val chipText = ContextCompat.getColorStateList(this, R.color.chip_text_color)
+        val chipStroke = ContextCompat.getColorStateList(this, R.color.chip_stroke_color)
+
         for ((label, presetMsg) in presets) {
             val chip = Chip(this).apply {
                 text = label
-                textSize = 15f
-                isCheckable = false
+                textSize = 14f
+                isCheckable = true
+                isCheckedIconVisible = false
+                chipBackgroundColor = chipBg
+                setTextColor(chipText)
+                chipStrokeColor = chipStroke
+                chipStrokeWidth = 1f * density
+                chipCornerRadius = 20f * density
                 setOnClickListener {
                     etMessage.setText(presetMsg)
                 }
             }
             chipGroup.addView(chip)
         }
-        root.addView(chipGroup)
 
-        AlertDialog.Builder(this)
-            .setTitle(if (currentLang == "hi") "नया रिमाइंडर जोड़ें" else "Add Medicine Reminder")
-            .setView(root)
-            .setPositiveButton(if (currentLang == "hi") "सेव करें" else "Save") { _, _ ->
-                val hour = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    timePicker.hour
-                } else {
-                    @Suppress("DEPRECATION")
-                    timePicker.currentHour
+        val dialog = AlertDialog.Builder(this, R.style.Theme_MedReminder_Dialog)
+            .setView(dialogView)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        attachPressBounce(btnCancel)
+        attachPressBounce(btnSave)
+
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        btnSave.setOnClickListener {
+            val hour = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                timePicker.hour
+            } else {
+                @Suppress("DEPRECATION")
+                timePicker.currentHour
+            }
+            val minute = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                timePicker.minute
+            } else {
+                @Suppress("DEPRECATION")
+                timePicker.currentMinute
+            }
+            val defaultTitle = if (currentLang == "hi") "दवा का समय" else "Medicine Time"
+            val msg = etMessage.text.toString().trim().ifEmpty {
+                if (currentLang == "hi") "कृपया अपनी दवा लें।" else "Please take your medicine."
+            }
+            val item = ReminderItem(
+                id = ReminderStorage.nextId(this),
+                title = defaultTitle,
+                message = msg,
+                hour = hour,
+                minute = minute,
+                language = currentLang,
+                enabled = true
+            )
+            ReminderStorage.upsert(this, item)
+            val result = AlarmScheduler.schedule(this, item)
+            renderReminders()
+            showScheduledToast(result)
+            if (!result.exact) {
+                checkExactAlarmPermission()
+            }
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachPressBounce(view: View) {
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate()
+                        .scaleX(0.96f)
+                        .scaleY(0.96f)
+                        .setDuration(60L)
+                        .start()
                 }
-                val minute = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    timePicker.minute
-                } else {
-                    @Suppress("DEPRECATION")
-                    timePicker.currentMinute
-                }
-                val defaultTitle = if (currentLang == "hi") "दवा का समय" else "Medicine Time"
-                val msg = etMessage.text.toString().trim().ifEmpty {
-                    if (currentLang == "hi") "कृपया अपनी दवा लें।" else "Please take your medicine."
-                }
-                val item = ReminderItem(
-                    id = ReminderStorage.nextId(this),
-                    title = defaultTitle,
-                    message = msg,
-                    hour = hour,
-                    minute = minute,
-                    language = currentLang,
-                    enabled = true
-                )
-                ReminderStorage.upsert(this, item)
-                val result = AlarmScheduler.schedule(this, item)
-                renderReminders()
-                showScheduledToast(result)
-                if (!result.exact) {
-                    checkExactAlarmPermission()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(120L)
+                        .setInterpolator(OvershootInterpolator(1.6f))
+                        .start()
                 }
             }
-            .setNegativeButton(if (currentLang == "hi") "रद्द करें" else "Cancel", null)
-            .show()
+            false
+        }
     }
 }
