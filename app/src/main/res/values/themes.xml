@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MedReminder" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#1B5E20</item>
+        <item name="colorPrimaryVariant">#0D3B12</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#1565C0</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="android:windowBackground">#F5F7F5</item>
+    </style>
+
+    <style name="Theme.MedReminder.Alert" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#B71C1C</item>
+        <item name="colorPrimaryVariant">#7F0000</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:windowBackground">#FFF8E1</item>
+    </style>
+</resources>
